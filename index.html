@@ -61,12 +61,23 @@ h2{background:#fff7dfed;border-radius:50px;display:table;padding:5px 12px;margin
 #levels #woods{background-color:#099984}
 #levels #trip{background-color:#f46522}
 #levels #party{background-color:#3671df}
+#levels #escape{background:#ad3461 linear-gradient(#ff8177,#c53662,#8d265c);box-shadow:inset 0 4px #ffbc96,0 6px #611854,0 9px 16px #70335566}
+@media(min-aspect-ratio:1001/1000){
+ #levels button{width:180px;font-size:20px;height:72px;gap:4px}
+ #levels canvas{width:62px;height:62px}
+ #levels b{left:34px}
+}
+#story,#act{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#story{top:16%;width:min(92%,650px);font:clamp(18px,3.4vmin,32px)/1.16 swash;background:#fff5d9;border:3px solid #ffc864;border-radius:24px;padding:8px 15px;box-shadow:0 5px #522453}
+#act{bottom:6%;white-space:nowrap;font:clamp(17px,4vmin,32px)/1.6 swash;padding:0 22px;background-color:#ee3279;-webkit-appearance:none;appearance:none}
+#act:active{transform:translateX(-50%) scale(.96)}
+@media(orientation:portrait){#story{top:21%}#act{bottom:19%}}
 </style>
-<canvas id=world></canvas><main id=menu><h1>Pearl Quest</h1><h2>Choose your princess</h2><div id=cards></div><div id=levels><button id=start class=play><b>1</b>Ocean Quest</button><button id=kitty class=play><b>2</b>Kitty Castle</button><button id=woods class=play><b>3</b>Forest Dash</button><button class=play id=trip><b>4</b>Dino Dash</button><button id=party class=play aria-label="5 The Big Dance Party"><b>5</b>Dance Party</button></div><footer><kbd>←</kbd> <kbd>→</kbd> &nbsp; Choose princess &nbsp; &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> &nbsp; Play level</footer></main>
+<canvas id=world></canvas><main id=menu><h1>Pearl Quest</h1><h2>Choose your princess</h2><div id=cards></div><div id=levels><button id=start class=play><b>1</b>Ocean Quest</button><button id=kitty class=play><b>2</b>Kitty Castle</button><button id=woods class=play><b>3</b>Forest Dash</button><button class=play id=trip><b>4</b>Dino Dash</button><button id=party class=play aria-label="5 The Big Dance Party"><b>5</b>Dance Party</button><button id=escape class=play><b>6</b>Sock Run</button></div><footer><kbd>←</kbd> <kbd>→</kbd> &nbsp; Choose princess &nbsp; &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> &nbsp; Play level</footer></main>
 <div id=pad hidden><button>←</button><button>→</button><button>↑</button><button>↓</button></div>
 <button hidden id=song title="Change music"></button>
 <div id=floor hidden><button id=again hidden>↻ New cake</button><div id=steps><button data-id="0" aria-label="Hips left">←</button><button data-id="2" aria-label="Wave arms">↑</button><button data-id="3" aria-label="Chocolate dip">↓</button><button data-id="1" aria-label="Hips right">→</button></div></div>
-<nav><button id=sound aria-label="Toggle sound"></button><button id=help aria-label="How to play">?</button><button id=exit hidden title="Return home (H)">Home</button></nav>
+<div hidden id=story role=status></div><button hidden class=play id=act></button><nav><button id=sound aria-label="Toggle sound"></button><button id=help aria-label="How to play">?</button><button id=exit hidden title="Return home (H)">Home</button></nav>
 <section id=panel hidden><button id=close aria-label=Close>×</button><strong id=heading></strong><p id=info></p><button class=play id=resume></button><p style="margin-bottom:0"><button id=home>Choose princess</button></p></section>
 <script>
 const $=id=>document.getElementById(id), C=$('world'),menu=$('menu'),panel=$('panel'),pad=$('pad'),pi=Math.PI,tau=2*pi,{sin,cos,min,max}=Math
@@ -197,7 +208,7 @@ o.frequency.value=freq;g.gain.setValueAtTime(.07,a);g.gain.exponentialRampToValu
 o.connect(g).connect(ac.destination);o.start();o.stop(a+len)}catch{}
 }
 function icon(){$('sound').innerHTML='<svg width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2Z"/><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" d="'+(muted?'M16 9L22 15M16 15L22 9':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'}
-icon();$('sound').onclick=()=>{muted=!muted;voice.muted=muted;music.forEach(m=>m.muted=muted);icon();ping(620)}
+icon();$('sound').onclick=()=>{muted=!muted;voice.muted=muted;if(muted&&mode===8)window.speechSynthesis?.cancel();music.forEach(m=>m.muted=muted);icon();ping(620)}
 function choose(i,silent=false){sel=(i+5)%5;[...$('cards').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===sel));if(!silent)ping(440+sel*70)}
 choose(sel,true)
 let obstacles=[420,790,1180,1570,1950,2310],goal=2520
@@ -486,6 +497,7 @@ $('woods').onclick=forestLevel
 $('start').onclick=play
 $('kitty').onclick=kittyLevel
 function dialog(win=false){
+if(mode===8)hideSock()
 if(mode===7){music[tune].pause();$("floor").hidden=$("song").hidden=true}
 voice.pause()
 panel.style.top=win&&mode>=4?"40%":"50%"
@@ -504,13 +516,16 @@ if(mode===4){
 }else if(mode===7){
  $('heading').textContent='The Big Dance Party'
  $('info').innerHTML='Press the glowing arrow to dance!<br>← → Sway your hips<br>↑ Wave your arms<br>↓ Do the chocolate dip<br><br>Each match adds a candy layer. A wrong move takes one away. Build all 12 to start the fireworks!'
-}else if(!mode)$('info').innerHTML='Pick a princess with ← →, then choose a level.<br><br>1 • Ocean Quest<br>2 • Kitty Castle<br>3 • Forest Dash<br>4 • Dino Dash<br>5 • The Big Dance Party<br><br>Tap ? in a level to see its controls.'
+ }else if(mode===8){
+ $('heading').textContent=win?'Safe and sound!':'Sock Run'
+ $('info').textContent=win?girls[sel][0]+' fooled the monster! Pip and Moss helped the police catch it.':'Hold → or the Run button to escape. Tap the button or press Space to change clothes and call for help. Let go of the arrows and stay still until the police arrive!'
+}else if(!mode)$('info').innerHTML='Pick a princess with ← →, then choose a level.<br><br>1 • Ocean Quest<br>2 • Kitty Castle<br>3 • Forest Dash<br>4 • Dino Dash<br>5 • The Big Dance Party<br>6 • Sock Run<br><br>Tap ? in a level to see its controls.'
 $('home').textContent='Choose princess or level'
 $('resume').textContent=win?'Play again':mode?'Resume':'Got it';$('home').hidden=!mode
 }
-function resume(){if(won)(mode===6?vacation:mode===5?forestLevel:mode===4?kittyLevel:play)();else{if(mode===6&&runTime&&voice.currentTime<5.9)voice.play().catch(()=>{});panel.hidden=true;pad.hidden=!mode||mode===7;if(mode===7){$('floor').hidden=$('song').hidden=false;sing()}}}
+function resume(){if(mode===8){if(won)sockStart();else{panel.hidden=true;showSock()}return}if(won)(mode===6?vacation:mode===5?forestLevel:mode===4?kittyLevel:play)();else{if(mode===6&&runTime&&voice.currentTime<5.9)voice.play().catch(()=>{});panel.hidden=true;pad.hidden=!mode||mode===7;if(mode===7){$('floor').hidden=$('song').hidden=false;sing()}}}
 $('resume').onclick=$('close').onclick=resume
-$('exit').onclick=$('home').onclick=()=>{music[tune].pause();$('floor').hidden=$('song').hidden=true;voice.pause();$('exit').hidden=panel.hidden=pad.hidden=true;menu.hidden=false;mode=0;won=false;keys={}}
+$('exit').onclick=$('home').onclick=()=>{hideSock();music[tune].pause();$('floor').hidden=$('song').hidden=true;voice.pause();$('exit').hidden=panel.hidden=pad.hidden=true;menu.hidden=false;mode=0;won=false;keys={}}
 $('help').onclick=()=>{if(panel.hidden)dialog();else if(!won)resume()}
 const arrows=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
 function press(k){
@@ -524,8 +539,9 @@ if(mode===1&&k===arrows[2]&&y===460){v=-780;ping(460)}
 onkeydown=ev=>{
 let k=ev.key
 if(mode&&k.toLowerCase()==='h'){$('home').click();return}
-if(!mode&&panel.hidden&&['1','2','3','4','5'].includes(k)){[play,kittyLevel,forestLevel,vacation,party][Number(k)-1]();return}
+if(!mode&&panel.hidden&&['1','2','3','4','5','6'].includes(k)){[play,kittyLevel,forestLevel,vacation,party,sockStart][Number(k)-1]();return}
 if(k==='Escape'){if(!ev.repeat&&!won)$('help').click();return}
+if(mode===8&&panel.hidden&&k===' '){ev.preventDefault();if(!ev.repeat)sockAction();return}
 if(k==='Enter'&&ev.repeat){ev.preventDefault();return}if(k==='Enter'&&!ev.repeat){ev.preventDefault();if(document.activeElement.matches('button:focus-visible')&&document.activeElement.offsetWidth)document.activeElement.click();else if(!panel.hidden)resume();else if(!mode)play();return}
 if(arrows.includes(k)){ev.preventDefault();document.activeElement.blur();if(!ev.repeat)press(k)}
 }
@@ -1068,7 +1084,7 @@ function punchTray(x,y,scale){
  end()
 }
 function danceScene(dt){
- if(!partyBG){portraits();ballroom()}
+ if(!partyBG){if(!faces.length)portraits();ballroom()}
  if(panel.hidden)beat+=dt
  let portrait=W<H,sc=min(W/(portrait?740:1180),H/700),left= W/2-600*sc,top=(H-700*sc)/2
  rect(0,0,W,H,grad(0,H,'#492375','#a2429f','#2a1555'))
@@ -1116,8 +1132,239 @@ function danceScene(dt){
 }
 
 let last=0
+// Sock Run
+const story=$('story'), act=$('act')
+const rhyme="Run, run, run as fast as you can. You can't catch me. I'm the gingerbread sock!"
+let stage,age,road,lead,holding,still,pressedStage
+function saySock(line,quiet=false){
+ if(muted||!window.speechSynthesis)return
+ speechSynthesis.cancel()
+ const u=new SpeechSynthesisUtterance(line)
+ u.lang='en-US';u.pitch=quiet?1.05:1.32;u.volume=quiet?.26:1;u.rate=quiet?.78:1
+ speechSynthesis.speak(u)
+}
+function hideSock(){
+ holding=false;story.hidden=act.hidden=true
+ if(mode===8)window.speechSynthesis?.cancel()
+}
+function showSock(){
+ story.hidden=false
+ act.hidden=['call','rescue'].includes(stage)
+}
+function sockStep(next,line,button=''){
+ stage=next;age=0;holding=false
+ story.textContent=line;act.textContent=button;showSock()
+}
+function sockStart(){
+ play();mode=8;pad.hidden=true
+ if(!faces.length)portraits()
+ road=still=0;lead=1
+ sockStep('ready',rhyme,'Hold to run  →')
+ saySock(rhyme)
+}
+$('escape').onclick=sockStart
+function sockAction(){
+ if(stage==='dress'&&age>=1.25){
+  ping(850);sockStep('hide','Freeze like a statue in the deep, deep forest!','Call the police')
+ }else if(stage==='hide'){
+  still=0;sockStep('call','“Help! Help!”  Stay very still…');saySock('Help! Help!',true)
+ }else if(stage==='caught')sockStart()
+}
+act.onpointerdown=ev=>{
+ pressedStage=stage
+ if(stage==='ready'||stage==='run'){act.setPointerCapture(ev.pointerId);holding=true}
+}
+act.onlostpointercapture=()=>holding=false
+act.onclick=ev=>{if(!ev.detail||pressedStage===stage)sockAction()}
+function sockUpdate(dt){
+ age+=dt
+ const running=holding||keys.ArrowRight
+ if(stage==='ready'&&running){
+  stage='run';age=0;story.textContent='Keep running to the castle gate!'
+ }
+ if(stage==='dress')act.hidden=age<1.25
+ if(stage==='run'){
+  road+=running?dt:0
+  lead=min(1,lead+dt*(running?.32:-.45))
+  if(lead<=0){ping(140);sockStep('caught','Oops! The monster caught up.','Try again')}
+  else if(road>=8){ping(710);sockStep('dress','Quick! Disguise yourself among the trees.','Put on mean clothes')}
+ }else if(stage==='call'){
+  const moving=arrows.some(k=>keys[k])||C.matches(':active')
+  still=moving?0:still+dt
+  let line=moving?'Shhh! Let go of the arrows.':still<2?'“Help! Help!”  Stay very still…':'The monster is looking… Freeze!'
+  if(story.textContent!==line)story.textContent=line
+  if(still>=4){ping(960);sockStep('rescue','Pip spots the monster! Moss pulls the net!')}
+ }else if(stage==='rescue'){
+  if(age>3.2&&age-dt<=3.2){ping(770);story.textContent='The police caught the monster!'}
+  if(age>6.5)dialog(true)
+ }
+}
+function sockMonster(walk){
+ const fur=grad(-265,0,'#ff9dc3','#ba43aa','#592079'),ink='#43194f'
+ for(let j of [-1,1]){
+  at(j*53,-25+min(0,j*walk*18),j,0,1)
+  e(0,0,43,24,ink)
+  for(let i=0;i<3;i++)e(i*19-13,10,7,9,'#ffc88d')
+  end()
+ }
+ at(0,-7*Math.abs(walk))
+ for(let j of [-1,1]){
+  at(j*65,-197,j,0,1)
+  p('M-29 2Q30 -27 28 -91Q86 -14 22 30Z',grad(-65,25,'#fffacf','#f5a347'),ink,5)
+  at(10,65,1,j*walk*.4)
+  e(25,27,29,64,fur,ink,5,-.38);end();end()
+ }
+ e(0,-138,103,120,fur,ink,6)
+ e(0,-85,62,51,'#ed82bc')
+ for(let j of [-1,1]){
+  at(j*38,-183,j,0,1)
+  e(0,0,32,36,'#fff6d5',ink,4);e(9*j,3,16,22,ink);e(11*j,-5,6,7,'white')
+  p('M-27 -25L31 -45',null,ink,11);end()
+ }
+ e(0,-120,55,29,ink);e(0,-106,27,11,'#fa698e')
+ for(let j of [-1,1]){at(j*33,-138);p('M-11 0L0 24 11 0Z','ivory');end()}
+ e(0,-148,19,12,'#7a306f')
+ end()
+}
+levelBadge('escape',()=>{rect(0,0,120,120,'#3a245d');at(60,136,.47);sockMonster(0);end()})
+function sockHall(offset){
+ rect(-2000,-3000,5000,4000,grad(0,590,'#161234','#564579','#281a48'))
+ for(let i=-9;i<12;i++){
+  at(i*200-offset%400,0)
+  for(let j=-3;j<8;j++){
+   rect(j%2*100,j*60,197,57,j%2?'#544678':'#615380',7)
+   rect(j%2*100+6,j*60+2,185,4,'#a191c044',2)
+  }
+  if(i%2){
+   rect(23,73,154,292,'#241a47',77)
+   rect(34,88,132,257,grad(90,340,'#353488','#96e0ff'),66)
+   e(118,154,30,30,'#fff4bf');star(70,195,13)
+   rect(95,85,10,253,'#302555');rect(31,212,138,10,'#302555')
+   rect(14,329,172,22,'#a68eba',7)
+  }else{
+   rect(58,-200,84,680,'#342455',7);rect(69,-200,45,660,'#756593')
+   rect(40,416,120,67,'#9581a9',9);rect(89,263,22,82,'#482038',8)
+   glow(100,240,155,'#ff9e42aa')
+   e(100,244,20,36+6*sin(11*t),'#ff842b');e(100,254,12,24,'#fff79b')
+   rect(67,273,66,14,'#ffbd55',6)
+  }
+  end()
+ }
+ rect(-2000,480,5000,220,'#2c2146')
+ rect(-2000,490,5000,83,grad(490,573,'#eeb046','#b92660','#851f54','#ffcc61'))
+ for(let i=-14;i<16;i++)gem(i*120-offset%120,560,8,'#fcc450')
+ at(790+(8-road)*295,0)
+ rect(-195,48,390,435,'#e1af73',192);rect(-173,68,346,420,grad(90,470,'#61bade','#fffdba','#58b385'),173)
+ p('M-105 279H35V222L117 306 35 390V337H-105Z','#fffbe9','#538964',7);end()
+}
+function sockPup(flying){
+ const coat=flying?'#e48142':'#343259',trim=flying?'#ffcb42':'#26e1ce'
+ e(0,0,55,9,'#18254355')
+ at(0,-12,1)
+ if(flying){
+  for(let j of [-1,1]){
+   at(j*28,-48,j,.23*j*sin(t*14),1)
+   p('M0 0L88 -39Q82 -4 25 19Z',trim,'#fff4cd',5);end()
+  }
+ }
+ for(let j of [-1,1]){
+  e(j*26,0,16,13,'#fff1cf')
+  at(40*j,-87,j,0,1)
+  if(flying)p('M-25 0L7 -55Q27 -34 14 12Z',coat)
+  else e(9,9,19,37,'#171533',null,0,-.4)
+  end()
+ }
+ e(0,-32,39,34,trim);e(0,-77,51,43,coat)
+ for(let j of [-1,1]){
+  e(21*j,-82,13,16,'white',flying?trim:coat,5)
+  e(21*j-4,-82,7,10,'#201735');e(21*j-6,-86,3,3,'white')
+ }
+ e(-4,-58,25,16,'#fff3cf');e(-6,-65,10,7,'#1c1635')
+ e(-4,-46,6,8,'#f76e84');gem(0,-21,12,'white')
+ if(!flying){rect(-47,-119,94,17,trim,8);star(0,-111,15)}
+ end()
+}
+function sockOfficer(){
+ for(let j of [-1,1]){
+  rect(j*18-12,-66,24,66,'#161637',10)
+  rect(j*43-11,-120,22,74,'#3756ae',10)
+  e(j*43,-51,12,13,'#bb744e')
+ }
+ rect(-35,-132,70,84,'#244793',14);star(16,-95,15,'gold')
+ rect(-34,-65,68,10,'#161637')
+ e(0,-159,46,45,'#bb744e')
+ for(let j of [-1,1])e(j*17,-160,5,7,'#281c37')
+ p('M-11 -143Q0 -133 11 -143',null,'#59253c',4)
+ e(0,-200,57,24,'#2846a1');rect(-50,-188,100,13,'#141939',6);star(0,-200,15,'gold')
+}
+function sockGirl(u,disguise,phone,stride){
+ const [,a,b,pale,,,skin]=girls[sel]
+ at(u,532,.8)
+ e(0,0,89,11,'#25194250')
+ for(let j of [-1,1]){
+  at(0,-81,1,j*(.19+stride*.78))
+  rect(-11,0,22,80,skin,10);rect(-13,69,40,16,disguise?'#211831':b,8);end()
+ }
+ at(0,-Math.abs(stride)*12)
+ if(disguise)p('M-37 -185L-142 -15L-83 -32L-58 -7L45 -51Z','#251733')
+ p('M-33 -145L-95 -36Q0 7 95 -36L33 -145Z',disguise?grad(-146,-20,'#231834','#713a86'):grad(-145,-20,pale,a,b),'#ffda82',5)
+ for(let i=-2;i<=2;i++)gem(i*28,-41-i*i*3,9,disguise?'#ff582c':pale)
+ if(disguise){
+  e(0,-194,103,106,'#261733')
+  for(let j of [-1,1]){at(j*68,-249,j,0,1);p('M-25 0L31 -66 26 34Z','#2b1a3c','#d29eff',5);end()}
+ }
+ c.drawImage(faces[sel],-100,-303,200,230)
+ if(disguise){
+  p('M-76 -206L0 -178 76 -206 56 -153 0 -164 -56 -153Z','#2c183c')
+  for(let j of [-1,1]){at(j*33,-179,j,0,1);p('M-20 3L22 -10Q19 18 -20 3','#ffdc54');end()}
+ }
+ if(phone){
+  at(69,-160,1,.17);rect(-16,-35,34,72,'#211937',6);rect(-12,-29,26,53,'#6bfad5',4)
+  e(0,30,3,3,'white');e(7,16,16,13,skin)
+  for(let i=0;i<3;i++){c.beginPath();c.arc(0,-7,35+i*13,-.65,.65);paint(null,'#fffab9',4)}
+  end()
+ }
+ end();end()
+}
+function sockScene(dt){
+ if(dt)sockUpdate(dt)
+ const forest=['dress','hide','call','rescue'].includes(stage),rescue=stage==='rescue'
+ const scale=min(W/880,H/650),half=W/(2*scale),run=stage==='run'
+ rect(0,0,W,H,grad(0,H,'#14112e','#453261','#132b40'))
+ at(W/2,H*.54,scale);c.translate(-440,-350)
+ if(forest){
+  forestBG(440-half,2*half)
+  let enter=stage==='dress'?min(1,age/1.25):1
+  sockGirl(100+enter*610,stage!=='dress',stage==='call',enter<1?sin(age*15):0)
+  if(stage==='call'||rescue){
+   const catchUp=rescue?1:min(1,age/2)
+   at(-120+catchUp*435,526,.95);sockMonster(catchUp<1?sin(age*10):0);end()
+   if(rescue){
+    let approach=min(1,age/2),net=min(1,max(0,age-2))
+    at(1050-approach*527,533,.97);sockOfficer();end()
+    at(970-approach*529,554,.9);sockPup(false);end()
+    at(-180+approach*370,298+sin(age*6)*13,.83);sockPup(true);end()
+    if(net){
+     at(315,530,1,0,net)
+     c.beginPath();c.ellipse(0,-140,137,149,0,0,tau);paint('#b3f6ff22','#ffe292',7);c.clip()
+     for(let i=-450;i<500;i+=44)for(let j of [-1,1])p('M'+i+' 0l'+j*300+' -300',null,'#ffefaecc',3)
+     end()
+    }
+   }
+  }
+ }else{
+  sockHall(road*295)
+  at(491-lead*335,533,1.19);sockMonster(run?sin(t*11):0);end()
+  sockGirl(580+max(0,road-7)*210,false,false,run&&(holding||keys.ArrowRight)?sin(t*16):0)
+  if(run){rect(180,551,520,19,'#251639',10);rect(180,551,520*road/8,19,'#ffe26b',10)}
+ }
+ if(stage==='call'){rect(180,551,520,19,'#251639',10);rect(180,551,520*still/4,19,'#89ffcc',10)}
+ end()
+}
+
 function loop(ms){
 let dt=min(.05,(ms-last)/1000);last=ms;t+=dt
+if(mode===8){sockScene(panel.hidden?dt:0);requestAnimationFrame(loop);return}
 if(mode===7){danceScene(dt);requestAnimationFrame(loop);return}
 for(let i=0;i<5;i++)tick(dt/5)
 if(!mode||won){
