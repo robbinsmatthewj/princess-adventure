@@ -54,6 +54,13 @@ h2{background:#fff7dfed;border-radius:50px;display:table;padding:5px 12px;margin
 @keyframes shine{from{box-shadow:0 0 0 5px #ffbd1b,0 0 14px 7px #fffa7b}to{box-shadow:0 0 0 7px #ffdf39,0 0 30px 12px #fffba2}}
 #steps .match:before{content:"";position:absolute;top:-34%;border-left:min(3vw,1.8vh) solid transparent;border-right:min(3vw,1.8vh) solid transparent;border-top:min(4vw,2.2vh) solid gold;filter:drop-shadow(0 -2px 1px white)}
 @media(prefers-reduced-motion:reduce){#steps.guided button.match{animation:none}}
+/* Keep a solid fill beneath each level gradient in Safari. */
+#levels button{-webkit-appearance:none;appearance:none}
+#levels #start{background-color:#ee3279}
+#levels #kitty{background-color:#8437cf}
+#levels #woods{background-color:#099984}
+#levels #trip{background-color:#f46522}
+#levels #party{background-color:#3671df}
 </style>
 <canvas id=world></canvas><main id=menu><h1>Pearl Quest</h1><h2>Choose your princess</h2><div id=cards></div><div id=levels><button id=start class=play><b>1</b>Ocean Quest</button><button id=kitty class=play><b>2</b>Kitty Castle</button><button id=woods class=play><b>3</b>Forest Dash</button><button class=play id=trip><b>4</b>Dino Dash</button><button id=party class=play aria-label="5 The Big Dance Party"><b>5</b>Dance Party</button></div><footer><kbd>←</kbd> <kbd>→</kbd> &nbsp; Choose princess &nbsp; &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> &nbsp; Play level</footer></main>
 <div id=pad hidden><button>←</button><button>→</button><button>↑</button><button>↓</button></div>
