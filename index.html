@@ -67,17 +67,25 @@ h2{background:#fff7dfed;border-radius:50px;display:table;padding:5px 12px;margin
  #levels canvas{width:62px;height:62px}
  #levels b{left:34px}
 }
-#story,#act{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#story{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
 #story{top:16%;width:min(92%,650px);font:clamp(18px,3.4vmin,32px)/1.16 swash;background:#fff5d9;border:3px solid #ffc864;border-radius:24px;padding:8px 15px;box-shadow:0 5px #522453}
-#act{bottom:6%;white-space:nowrap;font:clamp(17px,4vmin,32px)/1.6 swash;padding:0 22px;background-color:#ee3279;-webkit-appearance:none;appearance:none}
-#act:active{transform:translateX(-50%) scale(.96)}
-@media(orientation:portrait){#story{top:21%}#act{bottom:19%}}
+@media(orientation:portrait){#story{top:21%}}
+#sockControls{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);display:flex;gap:14px}
+#sockControls[hidden],#sockControls button[hidden]{display:none}
+#sockControls button{position:static;transform:none;display:flex;align-items:center;gap:7px;padding:3px 13px;white-space:nowrap;font:clamp(16px,3.4vmin,28px) swash;background-color:#ed3477;appearance:none}
+#sockControls button:active{transform:scale(.95)}
+#sockControls #magic{background:#793dc4 linear-gradient(#b683fd,#7539c2);box-shadow:inset 0 3px #e4d0ff,0 6px #4c2182}
+#sockControls svg,#story svg{width:clamp(35px,7vmin,62px);height:clamp(35px,7vmin,62px);vertical-align:middle}
+#sockControls .hint{outline:4px solid #ffe344;outline-offset:3px}
+#story svg{margin-right:8px}
+@media(orientation:portrait){#sockControls{bottom:16%}}
+@media(max-width:360px){#sockControls button{padding:2px 7px;gap:3px}}
 </style>
 <canvas id=world></canvas><main id=menu><h1>Pearl Quest</h1><h2>Choose your princess</h2><div id=cards></div><div id=levels><button id=start class=play><b>1</b>Ocean Quest</button><button id=kitty class=play><b>2</b>Kitty Castle</button><button id=woods class=play><b>3</b>Forest Dash</button><button class=play id=trip><b>4</b>Dino Dash</button><button id=party class=play aria-label="5 The Big Dance Party"><b>5</b>Dance Party</button><button id=escape class=play><b>6</b>Sock Run</button></div><footer><kbd>←</kbd> <kbd>→</kbd> &nbsp; Choose princess &nbsp; &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> &nbsp; Play level</footer></main>
 <div id=pad hidden><button>←</button><button>→</button><button>↑</button><button>↓</button></div>
 <button hidden id=song title="Change music"></button>
 <div id=floor hidden><button id=again hidden>↻ New cake</button><div id=steps><button data-id="0" aria-label="Hips left">←</button><button data-id="2" aria-label="Wave arms">↑</button><button data-id="3" aria-label="Chocolate dip">↓</button><button data-id="1" aria-label="Hips right">→</button></div></div>
-<div hidden id=story role=status></div><button hidden class=play id=act></button><nav><button id=sound aria-label="Toggle sound"></button><button id=help aria-label="How to play">?</button><button id=exit hidden title="Return home (H)">Home</button></nav>
+<div hidden id=story role=status></div><div id=sockControls hidden><button class=play id=magic></button><button class=play id=act></button></div><nav><button id=sound aria-label="Toggle sound"></button><button id=help aria-label="How to play">?</button><button id=exit hidden title="Return home (H)">Home</button></nav>
 <section id=panel hidden><button id=close aria-label=Close>×</button><strong id=heading></strong><p id=info></p><button class=play id=resume></button><p style="margin-bottom:0"><button id=home>Choose princess</button></p></section>
 <script>
 const $=id=>document.getElementById(id), C=$('world'),menu=$('menu'),panel=$('panel'),pad=$('pad'),pi=Math.PI,tau=2*pi,{sin,cos,min,max}=Math
@@ -518,10 +526,14 @@ if(mode===4){
  $('info').innerHTML='Press the glowing arrow to dance!<br>← → Sway your hips<br>↑ Wave your arms<br>↓ Do the chocolate dip<br><br>Each match adds a candy layer. A wrong move takes one away. Build all 12 to start the fireworks!'
  }else if(mode===8){
  $('heading').textContent=win?'Safe and sound!':'Sock Run'
- $('info').textContent=win?girls[sel][0]+' fooled the monster! Pip and Moss helped the police catch it.':'Hold → or the Run button to escape. Tap the button or press Space to change clothes and call for help. Let go of the arrows and stay still until the police arrive!'
+ $('info').textContent=win?girls[sel][0]+' fooled the monster! Pip and Moss helped the police catch it.':'Hold → to run. Press ↑ at each star to disappear. Tap the dress and phone or press Space. Stay still until the police arrive!'
 }else if(!mode)$('info').innerHTML='Pick a princess with ← →, then choose a level.<br><br>1 • Ocean Quest<br>2 • Kitty Castle<br>3 • Forest Dash<br>4 • Dino Dash<br>5 • The Big Dance Party<br>6 • Sock Run<br><br>Tap ? in a level to see its controls.'
 $('home').textContent='Choose princess or level'
 $('resume').textContent=win?'Play again':mode?'Resume':'Got it';$('home').hidden=!mode
+if(mode===8){
+ $('resume').textContent=(win?'↻ ':'▶ ')+$('resume').textContent
+ $('home').textContent='⌂  '+$('home').textContent
+}
 }
 function resume(){if(mode===8){if(won)sockStart();else{panel.hidden=true;showSock();if(sockClip&&!sockClip.ended)sockClip.play().catch(()=>{})}return}if(won)(mode===6?vacation:mode===5?forestLevel:mode===4?kittyLevel:play)();else{if(mode===6&&runTime&&voice.currentTime<5.9)voice.play().catch(()=>{});panel.hidden=true;pad.hidden=!mode||mode===7;if(mode===7){$('floor').hidden=$('song').hidden=false;sing()}}}
 $('resume').onclick=$('close').onclick=resume
@@ -529,6 +541,7 @@ $('exit').onclick=$('home').onclick=()=>{hideSock();music[tune].pause();$('floor
 $('help').onclick=()=>{if(panel.hidden)dialog();else if(!won)resume()}
 const arrows=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
 function press(k){
+if(mode===8&&panel.hidden&&k==='ArrowUp'){vanish();return}
 if(mode===7){danceMove(arrows.indexOf(k));return}
 if(!panel.hidden)return
 if(!mode){if(k===arrows[0]||k===arrows[1])choose(sel+(k===arrows[0]?-1:1));return}
@@ -1146,56 +1159,97 @@ function playSockClip(clip){
  clip.muted=muted
  clip.play().catch(()=>{})
 }
+const magic=$('magic'),sockControls=$('sockControls')
+const sockIcons={
+ run:'<path d="M5 20H30V9L52 28 30 47V36H5Z" fill="#68eaca"/>',
+ magic:'<path d="M28 3L35 18 53 21 40 34 43 52 28 43 13 52 16 34 3 21 21 18Z" fill="#ffe355"/><path d="M28 39V19M20 27L28 18 36 27" fill="none"/>',
+ dress:'<path d="M17 5L7 15 15 22 20 18Q19 30 5 44Q28 55 51 44Q37 30 36 18L41 22 49 15 39 5Q28 19 17 5Z" fill="#a570f2"/><path d="M19 25H37" stroke="#ffde67"/>',
+ hide:'<path d="M4 28Q28 1 52 28Q28 55 4 28Z" fill="white"/><circle cx="28" cy="28" r="9" fill="#61338c"/><path d="M7 6L49 50" stroke="#ff4879" stroke-width="7"/>',
+ phone:'<rect x="12" y="3" width="32" height="50" rx="6" fill="#502353"/><rect x="17" y="10" width="22" height="31" rx="2" fill="#6fffe9"/><circle cx="28" cy="47" r="2" fill="white" stroke="none"/>',
+ stop:'<path d="M15 46L4 28Q4 21 11 25L16 30V11Q20 5 23 11V23 6Q27 1 30 6V23 9Q35 4 37 10V25 16Q44 12 44 19V36Q42 53 28 52Z" fill="#ffcf79"/>',
+ caught:'<path d="M11 22A19 19 0 1 1 12 39M4 8L9 26 25 20" fill="none" stroke="white" stroke-width="6"/>'
+}
+function picture(id){
+ return '<svg aria-hidden="true" viewBox="0 0 56 56" stroke="#472258" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+sockIcons[id]+'</svg>'
+}
+const checkpoints=[2.6,5.6,11]
+let starsTaken,cloak,tapRun
+function vanish(){
+ if(!['ready','run','trail','checkpoint'].includes(stage))return
+ ping(930);cloak=1.65;lead=1
+ if(stage!=='checkpoint')return
+ starsTaken++
+ if(starsTaken===3)sockStep('hide','Now call for help!')
+ else sockStep('ready','You disappeared! Run on!')
+}
+magic.innerHTML=picture('magic')+'Hide ↑'
+magic.onclick=vanish
 function hideSock(){
- holding=false;story.hidden=act.hidden=true
+ holding=false;story.hidden=sockControls.hidden=true;$('exit').textContent='Home'
  sockClip?.pause()
 }
 function showSock(){
- story.hidden=false
- act.hidden=['call','rescue'].includes(stage)
+ story.hidden=false;$('exit').textContent='⌂ Home'
+ const waiting=stage==='checkpoint'
+ sockControls.hidden=['call','rescue'].includes(stage)||(stage==='dress'&&age<1.25)
+ magic.hidden=!['ready','run','trail','checkpoint'].includes(stage)
+ magic.classList.toggle('hint',waiting)
+ act.hidden=waiting
+ const icon={dress:'dress',hide:'phone',caught:'caught'}[stage]||'run'
+ act.innerHTML=picture(icon)+({run:'Run →',dress:'Dress up',phone:'Call',caught:'Try again'}[icon])
+ act.classList.toggle('hint',!waiting)
 }
-function sockStep(next,line,button=''){
+function sockStep(next,line){
  stage=next;age=0;holding=false
- story.textContent=line;act.textContent=button;showSock()
+ tapRun=0;story.textContent=line;showSock()
 }
 function sockStart(){
  play();mode=8;pad.hidden=true
  if(!faces.length)portraits()
- road=still=0;lead=1
- sockStep('ready',rhyme,'Hold to run  →')
+ road=still=cloak=starsTaken=0;lead=1
+ sockStep('ready',rhyme)
  playSockClip(rhymeClip)
 }
 $('escape').onclick=sockStart
 function sockAction(){
  if(stage==='dress'&&age>=1.25){
-  ping(850);sockStep('hide','Freeze like a statue in the deep, deep forest!','Call the police')
+  ping(850);sockStep('trail','Run to the last star!')
  }else if(stage==='hide'){
   still=0;sockStep('call','“Help! Help!”  Stay very still…');playSockClip(whisperClip)
  }else if(stage==='caught')sockStart()
 }
 act.onpointerdown=ev=>{
  pressedStage=stage
- if(stage==='ready'||stage==='run'){act.setPointerCapture(ev.pointerId);holding=true}
+ if(['ready','run','trail'].includes(stage)){act.setPointerCapture(ev.pointerId);holding=true;tapRun=.85}
 }
 act.onlostpointercapture=()=>holding=false
 act.onclick=ev=>{if(!ev.detail||pressedStage===stage)sockAction()}
 function sockUpdate(dt){
  age+=dt
- const running=holding||keys.ArrowRight
+ cloak=max(0,cloak-dt)
+ tapRun=max(0,tapRun-dt)
+ const running=holding||keys.ArrowRight||tapRun>0
  if(stage==='ready'&&running){
   stage='run';age=0;story.textContent='Keep running to the castle gate!'
  }
- if(stage==='dress')act.hidden=age<1.25
+ if(stage==='dress')sockControls.hidden=age<1.25
+ if((stage==='run'||stage==='trail')&&running&&road+dt>=checkpoints[starsTaken]){
+  road=checkpoints[starsTaken];ping(650)
+  sockStep('checkpoint','Press ↑ to disappear!')
+  story.innerHTML=picture('magic')+story.textContent
+  return
+ }
+ if(stage==='trail'&&running)road+=dt
  if(stage==='run'){
   road+=running?dt:0
-  lead=min(1,lead+dt*(running?.32:-.45))
-  if(lead<=0){sockClip?.pause();sockClip=null;ping(340,.12);sockStep('caught','Oops! The monster caught up.','Try again')}
-  else if(road>=8){ping(710);sockStep('dress','Quick! Disguise yourself among the trees.','Put on mean clothes')}
+  lead=min(1,lead+dt*((running||cloak>0) ? .32 : -.35))
+  if(lead<=0){sockClip?.pause();sockClip=null;ping(340,.12);sockStep('caught','Oops! The monster caught up.')}
+  else if(road>=8){road=8;cloak=0;ping(710);sockStep('dress','Quick! Disguise yourself among the trees.')}
  }else if(stage==='call'){
   const moving=arrows.some(k=>keys[k])||C.matches(':active')
   still=moving?0:still+dt
   let line=moving?'Shhh! Let go of the arrows.':still<2?'“Help! Help!”  Stay very still…':'The monster is looking… Freeze!'
-  if(story.textContent!==line)story.textContent=line
+  if(story.textContent!==line||!story.querySelector('svg'))story.innerHTML=picture('stop')+line
   if(still>=4){ping(960);sockStep('rescue','Pip spots the monster! Moss pulls the net!')}
  }else if(stage==='rescue'){
   if(age>3.2&&age-dt<=3.2){ping(770);story.textContent='The police caught the monster!'}
@@ -1322,23 +1376,43 @@ function sockGirl(u,disguise,phone,stride){
   for(let j of [-1,1]){at(j*33,-179,j,0,1);p('M-20 3L22 -10Q19 18 -20 3','#ffdc54');end()}
  }
  if(phone){
-  at(69,-160,1,.17);rect(-16,-35,34,72,'#211937',6);rect(-12,-29,26,53,'#6bfad5',4)
+  c.globalAlpha=1;at(69,-160,1,.17);rect(-16,-35,34,72,'#211937',6);rect(-12,-29,26,53,'#6bfad5',4)
   e(0,30,3,3,'white');e(7,16,16,13,skin)
   for(let i=0;i<3;i++){c.beginPath();c.arc(0,-7,35+i*13,-.65,.65);paint(null,'#fffab9',4)}
   end()
  }
  end();end()
 }
+function magicGirl(u,dressed,stride){
+ const hidden=cloak>0||stage==='hide'||stage==='call'
+ const target=checkpoints[starsTaken]
+ if(target&&stage!=='dress'&&stage!=='caught'){
+  const pos=u+(target-road)*(road>=8?165:273)
+  glow(pos,513,95,'#ffec6999')
+  e(pos,528,90,15,'#fff9ba66','#ffe57b',6)
+  at(pos,stage==='checkpoint'?215+10*sin(t*4):448+9*sin(t*4),1.45)
+  p('M0 -36L10 -12 36 -9 16 8 22 34 0 20 -22 34 -16 8 -36 -9 -10 -12Z','#ffe34f','#fff8cb',4)
+  p('M0 13V-14M-10 -4L0 -14 10 -4',null,'#632d79',5);end()
+ }
+ c.save()
+ if(hidden)c.globalAlpha=.18
+ sockGirl(u,dressed,stage==='call',stride)
+ c.restore()
+ if(hidden){
+  for(let i=0;i<12;i++)star(u+104*cos(i*2.4+t),521-(i*23+t*68)%250,8+5*sin(i+t*5),'#fff5a0')
+
+ }
+}
 function sockScene(dt){
  if(dt)sockUpdate(dt)
- const forest=['dress','hide','call','rescue'].includes(stage),rescue=stage==='rescue'
+ const forest=road>=8,rescue=stage==='rescue'
  const scale=min(W/880,H/650),half=W/(2*scale),run=stage==='run'
  rect(0,0,W,H,grad(0,H,'#14112e','#453261','#132b40'))
  at(W/2,H*.54,scale);c.translate(-440,-350)
  if(forest){
   forestBG(440-half,2*half)
   let enter=stage==='dress'?min(1,age/1.25):1
-  sockGirl(100+enter*610,stage!=='dress',stage==='call',enter<1?sin(age*15):0)
+  magicGirl(80+enter*135+(road-8)*165,stage!=='dress',enter<1||stage==='trail'&&(holding||keys.ArrowRight||tapRun>0)?sin(t*15):0)
   if(stage==='call'||rescue){
    const catchUp=rescue?1:min(1,age/2)
    at(-120+catchUp*435,526,.95);sockMonster(catchUp<1?sin(age*10):0);end()
@@ -1358,8 +1432,12 @@ function sockScene(dt){
  }else{
   sockHall(road*295)
   at(491-lead*335,533,1.19);sockMonster(run?sin(t*11):0);end()
-  sockGirl(580+max(0,road-7)*210,false,false,run&&(holding||keys.ArrowRight)?sin(t*16):0)
-  if(run){rect(180,551,520,19,'#251639',10);rect(180,551,520*road/8,19,'#ffe26b',10)}
+  magicGirl(580+max(0,road-7)*210,false,run&&(holding||keys.ArrowRight||tapRun>0)?sin(t*16):0)
+
+ }
+ if(starsTaken<3){
+  rect(180,554,520,14,'#251639',7);rect(180,554,520*road/11,14,'#ffe26b',7)
+  checkpoints.forEach((point,i)=>gem(180+520*point/11,561,19,i<starsTaken?'#65ffbf':'#71469c'))
  }
  if(stage==='call'){rect(180,551,520,19,'#251639',10);rect(180,551,520*still/4,19,'#89ffcc',10)}
  end()
