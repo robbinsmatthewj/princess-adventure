@@ -80,12 +80,15 @@ h2{background:#fff7dfed;border-radius:50px;display:table;padding:5px 12px;margin
 #story svg{margin-right:8px}
 @media(orientation:portrait){#sockControls{bottom:16%}}
 @media(max-width:360px){#sockControls button{padding:2px 7px;gap:3px}}
+#floor[hidden]+#juices{display:none}
+#juices button{position:absolute;transform:none;border-radius:45%;appearance:none}
+#juices button:hover,#juices button:focus-visible{box-shadow:0 0 12px 4px #fff696,inset 0 0 12px #fff6ac}
 </style>
 <canvas id=world></canvas><main id=menu><h1>Pearl Quest</h1><h2>Choose your princess</h2><div id=cards></div><div id=levels><button id=start class=play><b>1</b>Ocean Quest</button><button id=kitty class=play><b>2</b>Kitty Castle</button><button id=woods class=play><b>3</b>Forest Dash</button><button class=play id=trip><b>4</b>Dino Dash</button><button id=party class=play aria-label="5 The Big Dance Party"><b>5</b>Dance Party</button><button id=escape class=play><b>6</b>Sock Run</button></div><footer><kbd>←</kbd> <kbd>→</kbd> &nbsp; Choose princess &nbsp; &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> &nbsp; Play level</footer></main>
 <div id=pad hidden><button>←</button><button>→</button><button>↑</button><button>↓</button></div>
 <button hidden id=song title="Change music"></button>
 <div id=floor hidden><button id=again hidden>↻ New cake</button><div id=steps><button data-id="0" aria-label="Hips left">←</button><button data-id="2" aria-label="Wave arms">↑</button><button data-id="3" aria-label="Chocolate dip">↓</button><button data-id="1" aria-label="Hips right">→</button></div></div>
-<div hidden id=story role=status></div><div id=sockControls hidden><button class=play id=magic></button><button class=play id=act></button></div><nav><button id=sound aria-label="Toggle sound"></button><button id=help aria-label="How to play">?</button><button id=exit hidden title="Return home (H)">Home</button></nav>
+<div id=juices></div><div hidden id=story role=status></div><div id=sockControls hidden><button class=play id=magic></button><button class=play id=act></button></div><nav><button id=sound aria-label="Toggle sound"></button><button id=help aria-label="How to play">?</button><button id=exit hidden title="Return home (H)">Home</button></nav>
 <section id=panel hidden><button id=close aria-label=Close>×</button><strong id=heading></strong><p id=info></p><button class=play id=resume></button><p style="margin-bottom:0"><button id=home>Choose princess</button></p></section>
 <script>
 const $=id=>document.getElementById(id), C=$('world'),menu=$('menu'),panel=$('panel'),pad=$('pad'),pi=Math.PI,tau=2*pi,{sin,cos,min,max}=Math
@@ -523,7 +526,7 @@ if(mode===4){
  $('info').innerHTML=win?girls[sel][0]+' escaped the T. rex with '+count+' of 8 unicorns and their tiny gummy bears! The lipstick, glitter and magic potion are packed.':'Long ago, a rainbow T. rex chased '+girls[sel][0]+' all the way to her vacation!<br><br>Hold → to run and ↑ to jump. Catch giant unicorns with tiny gummy bears inside. Run past the lipstick, glitter and magic potion to pack your purse!'
 }else if(mode===7){
  $('heading').textContent='The Big Dance Party'
- $('info').innerHTML='Press the glowing arrow to dance!<br>← → Sway your hips<br>↑ Wave your arms<br>↓ Do the chocolate dip<br><br>Each match adds a candy layer. A wrong move takes one away. Build all 12 to start the fireworks!'
+ $('info').innerHTML='Press the glowing arrow to dance!<br>← → Sway your hips<br>↑ Wave your arms<br>↓ Do the chocolate dip<br><br>Each match adds a candy layer. A wrong move takes one away. Build all 12 to start the fireworks!<br>Tap a juice to share it with a dancer.'
  }else if(mode===8){
  $('heading').textContent=win?'Safe and sound!':'Sock Run'
  $('info').textContent=win?girls[sel][0]+' fooled the monster! Pip and Moss helped the police catch it.':'Hold → to run. Press ↑ at each star to disappear. Tap the dress and phone or press Space. Stay still until the police arrive!'
@@ -976,12 +979,12 @@ function changeSong(){
 music.forEach(m=>m.onended=()=>{if(mode===7&&panel.hidden)changeSong()})
 $('song').onclick=changeSong
 function party(){
- play();mode=7;beat=0;action=-1;lastMove=-5;miss=-2;pad.hidden=true
+ play();mode=7;beat=0;resetJuices();action=-1;lastMove=-5;miss=-2;pad.hidden=true
  $('floor').hidden=false;$('song').hidden=false;music[tune].currentTime=0
  sing();promptDance()
 }
 $('party').onclick=party
-$('again').onclick=()=>{count=0;action=-1;lastMove=-5;miss=-2;promptDance()}
+$('again').onclick=()=>{resetJuices();count=0;action=-1;lastMove=-5;miss=-2;promptDance()}
 function promptDance(){
  $('again').hidden=count!==12
  $('steps').classList.toggle('guided',count<12)
@@ -1030,7 +1033,7 @@ function portraits(){
  }
  c=main
 }
-function dancer(u,h,s,i,m,phase){
+function dancer(u,h,s,i,m,phase,drink=null){
  let boy=i>=5,[,a,b,pale,,,skin]=girls[i%5],r=beat*5.86+phase,step=sin(r),hip=m===0?-1:m===1?1:0
  let dip=m===3?26*(1+sin(r)):0,lean=hip*23+step*11
  at(u,h,s);e(0,0,104,17,'#240c593f')
@@ -1051,6 +1054,11 @@ function dancer(u,h,s,i,m,phase){
   for(let j=-3;j<=3;j++)star(j*24,66-2*j*j,9)
  }else rect(-50,-25,100,50,b,8)
  for(let j of [-1,1]){
+  if(drink&&j===drink.side){
+   const sip=drink.sip
+   p('M'+41*j+' -42L'+91*j+' -23L'+j*(110-44*sip)+' '+(-63-49*sip),null,skin,22)
+   continue
+  }
   at(41*j,-42,j,(m===2?-1.2+step*.58:m===3?.58+step*.42:.3+j*hip*.56+step*.28)*j,1)
   rect(-3,-10,73,23,boy?b:skin,11)
   at(57,1,1,m===2?-.49:m===3?-1.23:-.4)
@@ -1059,6 +1067,12 @@ function dancer(u,h,s,i,m,phase){
   end();end()
  }
  at(0,-99,.79,-step*.11);c.drawImage(faces[i],-115,-120,230,265);end()
+ if(drink){
+  const {side,sip}=drink
+  const hand=c.getTransform().transformPoint({x:side*(110-44*sip),y:-63-49*sip})
+  drink.x=hand.x/d;drink.y=hand.y/d
+  drink.size=Math.hypot(c.getTransform().a,c.getTransform().b)/d
+ }
  end();end()
 }
 function ballroom(){
@@ -1081,20 +1095,62 @@ function ballroom(){
  }
  c=old
 }
-function punchTray(x,y,scale){
- at(x,y,scale)
- e(0,0,110,24,'#efa733')
- e(0,-7,111,21,'#ffedc4','#ffbc52',4)
- for(let j=-1;j<=1;j++){
-  at(j*60,-13+Math.abs(j)*9)
+const glasses=Array.from({length:6},(_,i)=>{
+ const button=document.createElement('button')
+ button.setAttribute('aria-label','Give juice '+(i+1)+' to a dancer')
+ $('juices').append(button)
+ const glass={button,start:null,side:1}
+ button.onclick=()=>{
+  if(mode!==7||!panel.hidden||glass.start!==null)return
+  glass.start=beat;button.hidden=true;ping(680+i*45,.12)
+ }
+ return glass
+})
+function resetJuices(){
+ for(const g of glasses){g.start=null;g.button.hidden=false}
+}
+function juiceGlass(j){
   p('M-23 -74L-15 -2Q0 4 15 -2L23 -74Z',j===0?'#18cde0':'#ff6387','white',4)
   p('M-11 -50L-7 -12',null,'#ffffffa3',5)
   p('M1 -35L9 -94L27 -101',null,'#fff',5)
   e(-17,-71,15,15,'#ffb52b','#fff1b1',3)
   for(let k=0;k<4;k++){at(-17,-71,1,k*.785);rect(-1,-13,2,26,'#fff3b0');end()}
+}
+function punchTray(x,y,scale,offset){
+ at(x,y,scale)
+ e(0,0,110,24,'#efa733')
+ e(0,-7,111,21,'#ffedc4','#ffbc52',4)
+ for(let j=-1;j<=1;j++){
+  const g=glasses[offset+j+1]
+  at(j*60,-13+Math.abs(j)*9)
+  const matrix=c.getTransform(),r=matrix.a/d
+  g.fromX=matrix.e/d;g.fromY=matrix.f/d;g.scale=r
+  if(g.start===null){
+   const css='left:'+(g.fromX-30*r)+'px;top:'+(g.fromY-106*r)+'px;width:'+60*r+'px;height:'+112*r+'px'
+   if(g.css!==css){g.css=css;g.button.style.cssText=css}
+   juiceGlass(j)
+   star(17,-68,6+5*sin(beat*4+j+offset))
+  }
   end()
  }
  end()
+}
+function serveJuices(){
+ for(const [i,g] of glasses.entries()){
+  if(g.start===null)continue
+  const age=beat-g.start,q=min(1,age/.65),mix=q*q*(3-2*q)
+  const x=g.fromX+(g.x-g.fromX)*mix,y=g.fromY+(g.y-g.fromY)*mix-125*g.scale*sin(q*pi)
+  const size=(g.scale+(g.size*1.16-g.scale)*mix)*min(1,max(0,(3-age)*4))
+  at(x,y,1)
+  glow(0,-30*size,65*size,'#fff69a99')
+  at(0,0,-g.side*size,-g.side*g.sip*.44,size)
+  juiceGlass(i%3-1);end()
+  if(age>1.55){
+   at(0,-(130+48*(age-1.55))*g.size,g.size*(1.2+.2*sin(age*9)))
+   p('M0 18C-56 -14 -15 -39 0 -15C15 -39 56 -14 0 18Z','#ff5386','white',3);end()
+  }
+  end()
+ }
 }
 function danceScene(dt){
  if(!partyBG){if(!faces.length)portraits();ballroom()}
@@ -1117,16 +1173,29 @@ function danceScene(dt){
   rect(0,0,1200,460,grad(0,460,'#150847ed','#23124700'))
   fireworks(beat-finale,portrait)
  }
- for(let j=0;j<10;j++)dancer(61+j*119,376+(j%2)*25,.57,j%2?5+(j>>1):j>>1,(j+Math.floor(beat*.85))%4,j)
- for(let j of [0,1,2,3])dancer([79,238,967,1125][j],509,.74,[7,4,5,1][j],(j+2+Math.floor(beat))%4,j*2)
- if(!portrait){punchTray(142,666,1.12);punchTray(1060,666,1.12)}
- else{punchTray(318,671,.83);punchTray(882,671,.83)}
+ const recipients=portrait?[11,2,4,5,7,12]:[10,11,2,7,12,13]
+ const served=[]
+ glasses.forEach((g,i)=>{
+  if(g.start===null)return
+  const age=beat-g.start
+  if(age>=3){g.start=null;g.button.hidden=false;return}
+  g.side=i<3?1:-1
+  g.sip=sin(pi*min(1,max(0,(age-.82)/1.2)))
+  served[recipients[i]]=g
+ })
+ for(let j=0;j<10;j++)dancer(61+j*119,376+(j%2)*25,.57,j%2?5+(j>>1):j>>1,(j+Math.floor(beat*.85))%4,j,served[j])
+ for(let j of [0,1,2,3])dancer((portrait?[79,305,897,1125]:[79,238,967,1125])[j],509,.74,[7,4,5,1][j],(j+2+Math.floor(beat))%4,j*2,served[10+j])
  const age=beat-lastMove,complete=count===12
  let m=age<(lastMove===miss?.35:1.2)?action:complete?Math.floor(beat)%4:routine[count]
  glow(454,442,216,'#fffbb6ae');e(454,549,158,31,'#fff5cc99','#fffdd8',3)
  dancer(454,546,1.29,sel,m,0)
  rect(742,488,42,82,'#f3b94c',11);e(763,556,89,16,'#ffe38d')
  at(763+(miss===lastMove&&age<.34?sin(age*59)*9:0),508,1.08+max(0,.8-age)*.09);cake(count);end()
+ if(!portrait){punchTray(142,666,1.12,0);punchTray(1060,666,1.12,3)}
+ else{
+  const trayY=min(710,(H*.9-min(W*.19,H*.12)-top)/sc-38)
+  punchTray(371,trayY,1.18,0);punchTray(829,trayY,1.18,3)
+ }
  if(age<.82&&(!complete||lastMove===finale)&&(miss!==lastMove||lost))candyShower(age,miss===lastMove)
  if(age<.85&&miss!==lastMove)for(let j=0;j<21;j++)star(763+sin(j*5)*age*211,408+cos(j*5)*age*205,14*(1-age))
  if(complete)for(let j=0;j<145;j++){at((j*457)%1200,(beat*109+j*47)%700,1,j+beat*2);rect(0,0,8,16,rainbow[j%6]);end()}
@@ -1142,6 +1211,7 @@ function danceScene(dt){
  for(let j=0;j<12;j++)e(-68+j*20,32,8,8,j<count?rainbow[j%6]:'#deccdd')
  }else{label('You did it!',0,-17,38);label('Victory dance!',0,23,25)}
  end();end()
+ serveJuices()
 }
 
 let last=0
